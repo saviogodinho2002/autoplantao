@@ -129,7 +129,8 @@ export function createEngine({ modelsDir, log = console, turbo = false }) {
         try {
             await unload();
             const { getLlama, resolveChatWrapper, QwenChatWrapper, LlamaChatSession } = await import("node-llama-cpp");
-            llama ??= await getLlama({ gpu: "auto" });
+            // build "never": só binários prontos (o app não tem compilador; sem CUDA no Linux cai para Vulkan ou CPU)
+            llama ??= await getLlama({ gpu: "auto", build: "never" });
             st.backend = llama.gpu || "cpu";
             const m = await llama.loadModel({ modelPath: modelPath(modelsDir, id), ...(st.turbo ? { useMlock: true } : {}) });
             const threads = st.turbo ? os.availableParallelism() : aiThreads();

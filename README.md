@@ -163,7 +163,7 @@ Catálogo em `server/src/ai/models.mjs` (modelos GGUF quantizados em Q4_K_M, bai
 Como o `engine.mjs` roda o modelo:
 
 - node-llama-cpp carregado por import dinâmico: se falhar, o servidor sobe do mesmo jeito e valem só as regras.
-- Backend `gpu: "auto"` (GPU se houver; o backend usado aparece em `status.ai.backend`). Contexto de 4096 tokens.
+- Backend `gpu: "auto"` (GPU se houver; o backend usado aparece em `status.ai.backend`). Contexto de 4096 tokens. No Linux o app empacotado leva só os binários de CPU e Vulkan (os de CUDA saem em `prepare-sidecar.mjs`, porque dependem de bibliotecas que o sistema não tem); no macOS usa Metal.
 - Threads (só em CPU): metade dos núcleos, no máximo 4; `AI_THREADS` sobrescreve. Com `turbo`: todos os núcleos, `useMlock` e `batchSize` 1024.
 - Saída restrita por gramática JSON (`EXTRACTION_SCHEMA`), temperatura 0, até 400 tokens. **Esquema completo** (13 campos) ou **curto** (`SHORT_SCHEMA`: `eh_proposta`, local, cidade, setor, especialidade), usado quando as regras já acharam data, início e valor. Cada esquema tem seu prompt de sistema.
 - **Parada antecipada**: se o JSON começa com `"eh_proposta": false`, a geração é abortada.
@@ -329,7 +329,7 @@ npm run build:linux   # Docker: gera .deb, .rpm e AppImage em dist-linux/bundle/
 ```
 
 - `scripts/build-linux.sh`: constrói a imagem de `packaging/docker/Dockerfile.build-linux` e roda `tauri build` dentro dela (deb/rpm e depois o AppImage à parte).
-- `scripts/prepare-sidecar.mjs` (chamado por `beforeBuildCommand` em `src-tauri/tauri.conf.json`): baixa o Node 22 oficial do alvo (confere o SHA-256), copia `server/src`, instala só as dependências de produção (`npm ci --omit=dev`) e remove os binários nativos musl.
+- `scripts/prepare-sidecar.mjs` (chamado por `beforeBuildCommand` em `src-tauri/tauri.conf.json`): baixa o Node 22 oficial do alvo (confere o SHA-256), copia `server/src`, instala só as dependências de produção (`npm ci --omit=dev`) e remove os binários nativos musl e, no Linux, os de CUDA do node-llama-cpp.
 - `packaging/`: `arch/PKGBUILD` (empacota o `.deb` do release), `linux/autoplantao.desktop` e `docker/Dockerfile.build-linux`.
 
 Workflows em `.github/workflows/`:

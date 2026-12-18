@@ -76,6 +76,7 @@ function prepareServer() {
         env: { ...process.env, NODE_LLAMA_CPP_SKIP_DOWNLOAD: "true" },
     });
     pruneMusl(join(sidecarServer, "node_modules"));
+    if (plat.startsWith("linux")) pruneCuda(join(sidecarServer, "node_modules", "@node-llama-cpp"));
     console.log(`Servidor -> ${sidecarServer}`);
 }
 
@@ -86,6 +87,18 @@ function pruneMusl(dir) {
         const full = join(dir, ent.name);
         if (ent.name.includes("musl")) rmSync(full, { recursive: true, force: true });
         else if (ent.isDirectory()) pruneMusl(full);
+    }
+}
+
+/**
+ * Tira os binários CUDA do node-llama-cpp (só existem em x64): dependem de libcudart/libcublas,
+ * que não vêm no sistema, e o linuxdeploy do AppImage aborta sem elas. Os modelos são pequenos;
+ * em GPU o node-llama-cpp usa o Vulkan, senão a CPU.
+ */
+function pruneCuda(dir) {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir)) {
+        if (name.includes("cuda")) rmSync(join(dir, name), { recursive: true, force: true });
     }
 }
 
