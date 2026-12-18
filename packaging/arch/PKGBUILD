@@ -1,0 +1,35 @@
+# Maintainer: AutoPlantão
+# Uso: DEB_FILE=/caminho/AutoPlantao_0.1.0_amd64.deb makepkg -si   (veja README.md)
+pkgname=autoplantao-bin
+pkgver=${PKGVER:-0.1.0}
+pkgrel=1
+pkgdesc="AutoPlantão: pega plantões de grupos do WhatsApp com IA local"
+arch=('x86_64' 'aarch64')
+url="https://github.com/saviogodinho2002/autoplantao"
+license=('GPL-3.0-or-later')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator')
+provides=('autoplantao')
+conflicts=('autoplantao')
+options=('!strip' '!debug')
+
+# DEB_FILE: caminho de um .deb local. Sem ele, baixa do release no GitHub.
+if [[ -n "${DEB_FILE:-}" ]]; then
+  _deb="$(basename "$DEB_FILE")"
+  source=("$_deb::file://$(realpath "$DEB_FILE")")
+else
+  case "$CARCH" in
+    x86_64)  _debarch=amd64 ;;
+    aarch64) _debarch=arm64 ;;
+  esac
+  _deb="AutoPlantao_${pkgver}_${_debarch}.deb"
+  source=("$_deb::$url/releases/download/v${pkgver}/AutoPlantao_${pkgver}_${_debarch}.deb")
+fi
+noextract=("$_deb")
+sha256sums=('SKIP')
+
+package() {
+  cd "$srcdir"
+  mkdir -p deb && cd deb
+  bsdtar -xf "../$_deb"
+  bsdtar -xf data.tar.* -C "$pkgdir"
+}

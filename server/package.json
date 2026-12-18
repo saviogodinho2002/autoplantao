@@ -1,0 +1,26 @@
+{
+  "name": "autoplantao-server",
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "description": "API local do AutoPlantão: WhatsApp (libzapitu-rf), IA local (node-llama-cpp) e SQLite.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "dev": "node --watch-path=src src/main.mjs",
+    "test": "node --test",
+    "eval": "node scripts/eval.mjs",
+    "bench": "node scripts/bench.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "fastify": "5.12.10",
+    "libzapitu-rf": "1.0.0-alpha.27",
+    "node-llama-cpp": "3.22.4",
+    "pino": "10.4.0",
+    "qrcode": "1.5.4"
+  }
+}

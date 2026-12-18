@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AutoPlantao",
+  "version": "0.1.0",
+  "identifier": "com.autoplantao.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build && node scripts/prepare-sidecar.mjs",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb",
+      "rpm",
+      "appimage",
+      "dmg",
+      "app"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Pega plantões do WhatsApp automaticamente",
+    "longDescription": "AutoPlantão acompanha grupos do WhatsApp, reconhece propostas de plantão com IA local e responde quando a proposta bate com seus objetivos.",
+    "publisher": "AutoPlantão",
+    "copyright": "Copyright © 2026 AutoPlantão",
+    "externalBin": [
+      "binaries/node"
+    ],
+    "resources": {
+      "sidecar/server/": "server/"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0",
+          "libayatana-appindicator3-1"
+        ],
+        "desktopTemplate": "../packaging/linux/autoplantao.desktop"
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "gtk3",
+          "libappindicator-gtk3"
+        ],
+        "desktopTemplate": "../packaging/linux/autoplantao.desktop"
+      }
+    },
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../LICENSE"
+  }
+}

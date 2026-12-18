@@ -1,0 +1,422 @@
+[
+  {
+    "text": "Plantão UTI adulto Hospital Santa Casa sábado 19h às 07h R$ 1.500",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "valor": 1500,
+      "valor_tipo": "total",
+      "setor": "UTI",
+      "local": "Santa Casa"
+    }
+  },
+  {
+    "text": "Pessoal, preciso de cobertura amanhã no PS, das 7 às 19, pago R$ 1.300",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1300,
+      "valor_tipo": "total",
+      "setor": "Pronto Socorro (PS)"
+    }
+  },
+  {
+    "text": "Vaga de plantão dia 22 das 7 às 19 na UPA Centro. Valor R$ 1.200",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-22",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1200,
+      "setor": "UPA",
+      "local": "UPA Centro"
+    }
+  },
+  {
+    "text": "Plantão disponível dia 5 SN enfermaria, 1.100 reais",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2027-01-05",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "valor": 1100,
+      "setor": "Enfermaria"
+    }
+  },
+  {
+    "text": "Cobertura 25/12 SD UTI neonatal valor 1.800",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-25",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1800,
+      "setor": "UTI neonatal"
+    }
+  },
+  {
+    "text": "Plantão hoje à noite, SN, UTI HU. R$ 1600",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-18",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "valor": 1600,
+      "setor": "UTI"
+    }
+  },
+  {
+    "text": "Quem pega plantão domingo 07:00 às 19:00? Hospital São Lucas, R$ 1.400",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-20",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1400,
+      "local": "São Lucas"
+    }
+  },
+  {
+    "text": "Plantão de 12h sexta-feira 19h Hospital Regional, R$ 1.350",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-18",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "valor": 1350,
+      "local": "Regional"
+    }
+  },
+  {
+    "text": "Preciso de alguém pra cobrir o plantão de segunda 19-07 na UTI, R$ 1500",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-21",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "valor": 1500,
+      "setor": "UTI"
+    }
+  },
+  {
+    "text": "Vaga PS pediátrico quarta-feira 7h às 19h, valor de R$ 1.250",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-23",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1250
+    }
+  },
+  {
+    "text": "Plantão UTI sábado 19h às 07h, R$ 150/h",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "valor": 150,
+      "valor_tipo": "hora",
+      "setor": "UTI"
+    }
+  },
+  {
+    "text": "Cobertura UPA domingo das 7 às 19, R$ 120 por hora",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-20",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 120,
+      "valor_tipo": "hora",
+      "setor": "UPA"
+    }
+  },
+  {
+    "text": "Plantão no Hospital Central sábado 7h às 19h, 10mil",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 10000,
+      "valor_tipo": "total",
+      "local": "Central"
+    }
+  },
+  {
+    "text": "Plantão sábado SD UTI 1,5k",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1500
+    }
+  },
+  {
+    "text": "Plantão fim de ano UTI dia 31 das 19 às 7, 10k",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-31",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "valor": 10000,
+      "setor": "UTI"
+    }
+  },
+  {
+    "text": "Plantão UTI sábado 19h às 07h, quem tem interesse chama no privado",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "setor": "UTI"
+    }
+  },
+  {
+    "text": "Cobertura no PS amanhã SD",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "setor": "Pronto Socorro (PS)"
+    }
+  },
+  {
+    "text": "Vaga de plantão enfermaria dia 28 SN, valor a combinar",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-28",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "setor": "Enfermaria"
+    }
+  },
+  {
+    "text": "SD amanhã UTI Hospital Unimed R$ 1.700",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1700,
+      "setor": "UTI",
+      "local": "Unimed"
+    }
+  },
+  {
+    "text": "SN sábado PS HU R$ 1.450",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "19:00",
+      "fim": "07:00",
+      "valor": 1450,
+      "setor": "Pronto Socorro (PS)",
+      "local": "HU"
+    }
+  },
+  {
+    "text": "Plantões UTI HU, R$ 1500\nDia 22 7h às 19h\nDia 23 19h às 07h\nDia 24 7h às 19h",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-22",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1500,
+      "setor": "UTI"
+    }
+  },
+  {
+    "text": "Plantões disponíveis PS Santa Casa:\n19/12 SD R$ 1300\n20/12 SN R$ 1400\n21/12 SD R$ 1300",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1300,
+      "setor": "Pronto Socorro (PS)"
+    }
+  },
+  {
+    "text": "Cobertura UPA\nSábado 7h às 19h - R$ 1200\nDomingo 7h às 19h - R$ 1200",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": true,
+      "data": "2026-12-19",
+      "inicio": "07:00",
+      "fim": "19:00",
+      "valor": 1200,
+      "setor": "UPA"
+    }
+  },
+  {
+    "text": "Alguém sabe quanto paga o plantão da UPA?",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "eu pego",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Eu pego!",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "quero",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Tenho interesse",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Plantão de sábado já foi preenchido, obrigado",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Vaga preenchida pessoal, valeu!",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Plantão cancelado, desculpem o transtorno",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Procuro plantão de UTI pra sábado, alguém tem?",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Quanto está pagando o plantão do PS?",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Alguém tem plantão pra passar pro fim de semana?",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Estou procurando plantão em Fortaleza",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "bom dia grupo, tudo bem?",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Parabéns pela aprovação, doutora!",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Reunião da diretoria clínica amanhã às 14h",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Qual o valor do almoço de sexta?",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Vamos marcar o churrasco do grupo dia 20",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Obrigado pela indicação!",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Alguém sabe se o hospital já fechou a escala?",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  },
+  {
+    "text": "Já consegui, pessoal, obrigado",
+    "now": "2026-12-18T10:00",
+    "expect": {
+      "eh_proposta": false
+    }
+  }
+]

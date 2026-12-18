@@ -1,0 +1,43 @@
+# Ambiente de desenvolvimento (docker compose).
+# web    → Vite (React) na 1420; é a entrada. /api vai pro serviço server via proxy.
+# server → API Node (WhatsApp, IA local, SQLite) na 8787, só na rede interna.
+# Sem portas publicadas: veja no README o docker-compose.override.yml para abrir em localhost:1420.
+services:
+  web:
+    image: node:22-bookworm
+    working_dir: /app
+    command: ["sh", "-c", "npm install --no-audit --no-fund && exec npm run dev"]
+    environment:
+      VITE_HOST: 0.0.0.0
+      API_PROXY: http://server:8787
+      HMR_CLIENT_PORT: "80"
+      VITE_POLLING: "1"
+      # O proxy do Vite injeta o token nas chamadas /api (vem do .env).
+      AUTOPLANTAO_TOKEN: ${AUTOPLANTAO_TOKEN:-}
+    volumes:
+      - .:/app
+      - web_node_modules:/app/node_modules
+    depends_on:
+      - server
+
+  server:
+    image: node:22-bookworm
+    working_dir: /app
+    command: ["sh", "-c", "npm install --no-audit --no-fund && exec npm run dev"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      DATA_DIR: /data
+      # Libera /api/dev/simulate (mensagem de teste sem WhatsApp).
+      AUTOPLANTAO_DEV: "1"
+    volumes:
+      - ./server:/app
+      - server_node_modules:/app/node_modules
+      - server_data:/data
+
+volumes:
+  web_node_modules:
+  server_node_modules:
+  server_data:

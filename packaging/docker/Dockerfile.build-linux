@@ -1,0 +1,15 @@
+FROM rust:1-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev \
+      libssl-dev patchelf file xdg-utils build-essential curl wget ca-certificates xz-utils rpm \
+    && rm -rf /var/lib/apt/lists/*
+
+# Node 22 (tarball oficial)
+RUN set -eux; \
+    case "$(uname -m)" in x86_64) a=x64;; aarch64) a=arm64;; esac; \
+    v="$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | grep -o "node-v22[0-9.]*-linux-$a.tar.xz" | head -1)"; \
+    curl -fsSL "https://nodejs.org/dist/latest-v22.x/$v" | tar -xJ -C /usr/local --strip-components=1
+
+WORKDIR /app

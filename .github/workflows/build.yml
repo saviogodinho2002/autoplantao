@@ -1,0 +1,159 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd server && npm ci && npm test
+      - run: npm ci && npm run build
+
+  bundle:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            name: linux-x86_64
+            bundles: deb,rpm,appimage
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            name: linux-aarch64
+            bundles: deb,rpm,appimage
+          - os: macos-14
+            target: aarch64-apple-darwin
+            name: macos-aarch64
+            bundles: dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependências Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            libxdo-dev libssl-dev patchelf file xdg-utils build-essential curl wget rpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && (cd server && npm ci)
+      - run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-${{ matrix.name }}
+          path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb
+            src-tauri/target/${{ matrix.target }}/release/bundle/rpm/*.rpm
+            src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+            src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [bundle, arch, smoke-ubuntu]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bundle-*
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: artifacts/*
+
+  arch:
+    needs: bundle
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundle-linux-x86_64
+          path: artifacts
+      - name: Gerar pacote com makepkg
+        run: |
+          pacman -Syu --noconfirm base-devel sudo libarchive
+          useradd -m builder
+          mkdir -p /tmp/pkg && cp packaging/arch/PKGBUILD /tmp/pkg/
+          deb="$(ls "$PWD"/artifacts/*.deb | head -1)"
+          cp "$deb" /tmp/pkg/app.deb
+          chown -R builder /tmp/pkg
+          cd /tmp/pkg
+          sudo -u builder env DEB_FILE=/tmp/pkg/app.deb makepkg -f --nodeps
+          pacman -U --noconfirm /tmp/pkg/*.pkg.tar.*
+      - name: Rodar com Xvfb
+        run: |
+          pacman -S --noconfirm xorg-server-xvfb curl
+          export AUTOPLANTAO_PORT=18787
+          xvfb-run -a autoplantao > /tmp/app.log 2>&1 &
+          for i in $(seq 1 60); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18787/api/status || true)"
+            [ "$code" = "401" ] && echo "servidor de pé (401)" && exit 0
+            sleep 1
+          done
+          echo "servidor não subiu"; cat /tmp/app.log; cat ~/.local/share/com.autoplantao.app/server.log || true
+          exit 1
+
+  smoke-ubuntu:
+    needs: bundle
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04"]
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundle-linux-x86_64
+          path: artifacts
+      - name: Instalar o .deb
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./artifacts/*.deb xvfb xauth curl
+      - name: Rodar com Xvfb
+        run: |
+          export AUTOPLANTAO_PORT=18787
+          xvfb-run -a autoplantao > /tmp/app.log 2>&1 &
+          for i in $(seq 1 60); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18787/api/status || true)"
+            [ "$code" = "401" ] && echo "servidor de pé (401)" && exit 0
+            sleep 1
+          done
+          echo "servidor não subiu"; cat /tmp/app.log
+          cat ~/.local/share/com.autoplantao.app/server.log || true
+          exit 1
+
+  bench-mac:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: macos-14
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd server && npm ci && npm run bench -- --model qwen3.5-0.8b
