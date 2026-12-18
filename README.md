@@ -3,7 +3,7 @@
 [![build](https://github.com/saviogodinho2002/autoplantao/actions/workflows/build.yml/badge.svg)](https://github.com/saviogodinho2002/autoplantao/actions/workflows/build.yml)
 [![Licença: GPL-3.0](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-blue.svg)](LICENSE)
 
-App desktop (Linux e macOS) que acompanha grupos do WhatsApp, entende ofertas de plantão médico com regras + IA local e responde "Eu pego" quando a oferta bate com os objetivos do médico.
+App desktop (Windows, Linux e macOS) que acompanha grupos do WhatsApp, entende ofertas de plantão médico com regras + IA local e responde "Eu pego" quando a oferta bate com os objetivos do médico.
 
 > Este é o README técnico, para quem desenvolve. Para baixar o app e entender como ele funciona para quem usa, veja o site: **https://saviogodinho2002.github.io/autoplantao/**
 
@@ -163,7 +163,7 @@ Catálogo em `server/src/ai/models.mjs` (modelos GGUF quantizados em Q4_K_M, bai
 Como o `engine.mjs` roda o modelo:
 
 - node-llama-cpp carregado por import dinâmico: se falhar, o servidor sobe do mesmo jeito e valem só as regras.
-- Backend `gpu: "auto"` (GPU se houver; o backend usado aparece em `status.ai.backend`). Contexto de 4096 tokens. No Linux o app empacotado leva só os binários de CPU e Vulkan (os de CUDA saem em `prepare-sidecar.mjs`, porque dependem de bibliotecas que o sistema não tem); no macOS usa Metal.
+- Backend `gpu: "auto"` (GPU se houver; o backend usado aparece em `status.ai.backend`). Contexto de 4096 tokens. No Linux e no Windows o app empacotado leva só os binários de CPU e Vulkan (os de CUDA saem em `prepare-sidecar.mjs`: no Linux dependem de bibliotecas que o sistema não tem, no Windows pesam centenas de MB); no macOS usa Metal.
 - Threads (só em CPU): metade dos núcleos, no máximo 4; `AI_THREADS` sobrescreve. Com `turbo`: todos os núcleos, `useMlock` e `batchSize` 1024.
 - Saída restrita por gramática JSON (`EXTRACTION_SCHEMA`), temperatura 0, até 400 tokens. **Esquema completo** (13 campos) ou **curto** (`SHORT_SCHEMA`: `eh_proposta`, local, cidade, setor, especialidade), usado quando as regras já acharam data, início e valor. Cada esquema tem seu prompt de sistema.
 - **Parada antecipada**: se o JSON começa com `"eh_proposta": false`, a geração é abortada.
@@ -199,6 +199,7 @@ Tudo fica na pasta de dados do app:
 |---|---|
 | Linux | `~/.local/share/com.autoplantao.app` |
 | macOS | `~/Library/Application Support/com.autoplantao.app` |
+| Windows | `%APPDATA%\com.autoplantao.app` |
 | Desenvolvimento | `DATA_DIR` (padrão `server/data`) |
 
 Conteúdo:
@@ -250,6 +251,7 @@ Resumo das rotas principais (contrato completo, com tipos e erros, em [`docs/api
 
 - Node 22.
 - Para o app desktop: Rust e as dependências do sistema, instaladas por `./scripts/setup-dev.sh` (Ubuntu/Debian e derivados, Arch e derivados, Fedora, macOS).
+- No Windows: Rust com toolchain MSVC (`rustup`), Visual Studio Build Tools com "Desktop development with C++" e WebView2 (já vem no Windows 10/11). O `setup-dev.sh` não roda no Windows; instale esses itens à mão e use os mesmos comandos `npm`. Em `server/`, instale com `npm ci --ignore-scripts`: o npm roda `node-gyp rebuild` no better-sqlite3 mesmo havendo binário pronto, e o node-gyp que vem no npm 10 não reconhece o Visual Studio 2026.
 
 ### Sem Docker
 
@@ -329,25 +331,25 @@ npm run build:linux   # Docker: gera .deb, .rpm e AppImage em dist-linux/bundle/
 ```
 
 - `scripts/build-linux.sh`: constrói a imagem de `packaging/docker/Dockerfile.build-linux` e roda `tauri build` dentro dela (deb/rpm e depois o AppImage à parte).
-- `scripts/prepare-sidecar.mjs` (chamado por `beforeBuildCommand` em `src-tauri/tauri.conf.json`): baixa o Node 22 oficial do alvo (confere o SHA-256), copia `server/src`, instala só as dependências de produção (`npm ci --omit=dev`) e remove os binários nativos musl e, no Linux, os de CUDA do node-llama-cpp.
+- `scripts/prepare-sidecar.mjs` (chamado por `beforeBuildCommand` em `src-tauri/tauri.conf.json`): baixa o Node 22 oficial do alvo (`bin/node` do `.tar.gz`, ou o `node.exe` no Windows; confere o SHA-256), copia `server/src`, instala só as dependências de produção (`npm ci --omit=dev --ignore-scripts`: os scripts de instalação dessa árvore não fazem nada útil, e o `node-gyp rebuild` implícito do better-sqlite3 exigiria Visual Studio no Windows) e remove os binários nativos musl e, no Linux e no Windows, os de CUDA do node-llama-cpp.
+- `src-tauri/tauri.conf.json` › `bundle.windows`: instalador NSIS por usuário (sem admin) em português; `bundleVCRuntime: true` põe as DLLs do Visual C++ (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`) ao lado do app, porque as DLLs do node-llama-cpp importam essas bibliotecas e o PC pode não ter o Redistributable. O sidecar sobe sem janela de console (o plugin shell usa `CREATE_NO_WINDOW`).
 - `packaging/`: `arch/PKGBUILD` (empacota o `.deb` do release), `linux/autoplantao.desktop` e `docker/Dockerfile.build-linux`.
 
 Workflows em `.github/workflows/`:
 
-- `build.yml` (manual ou tag `v*`): `test` (testes do servidor e `npm run build` do front) → `bundle` (Linux x86_64 e aarch64 com deb/rpm/AppImage, macOS aarch64 com dmg) → `release` (só em tag `v*`, cria o release como rascunho com os artefatos). O job `bench-mac` roda só em execução manual e roda `npm run bench` com `qwen3.5-0.8b` no macOS.
+- `build.yml` (manual ou tag `v*`): `test` (testes do servidor e `npm run build` do front) → `bundle` (Linux x86_64 e aarch64 com deb/rpm/AppImage, macOS aarch64 com dmg, Windows x86_64 com instalador NSIS `.exe`) → `release` (só em tag `v*`, cria o release como rascunho com os artefatos). O job `bench-mac` roda só em execução manual e roda `npm run bench` com `qwen3.5-0.8b` no macOS.
 - `pages.yml`: publica `site/` no GitHub Pages quando algo em `site/` muda em `main`.
 
 Instaladores (baixe em [Releases](https://github.com/saviogodinho2002/autoplantao/releases)):
 
 | Sistema | Pacote |
 |---|---|
+| Windows 10/11 (64 bits) | `.exe` (instalador NSIS, instala só para o usuário, sem admin). Não assinado: se o SmartScreen avisar, clique em Mais informações › Executar assim mesmo |
 | Ubuntu, Debian e derivados | `.deb` |
 | Fedora | `.rpm` |
 | Qualquer distro Linux | `.AppImage` |
 | Arch e derivados | `PKGBUILD` em `packaging/arch/` (veja o `README.md` da pasta) |
 | macOS (Apple Silicon) | `.dmg`, não assinado: clique com o botão direito no app › Abrir |
-
-Windows: não suportado ainda.
 
 ## Estrutura de pastas
 

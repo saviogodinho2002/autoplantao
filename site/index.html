@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AutoPlantão — chegue primeiro nos plantões que você quer</title>
-<meta name="description" content="O AutoPlantão fica de olho nos grupos de plantão do seu WhatsApp e responde &quot;Eu pego&quot; na hora, quando o plantão é do jeito que você escolheu. Grátis, para Linux e Mac.">
+<meta name="description" content="O AutoPlantão fica de olho nos grupos de plantão do seu WhatsApp e responde &quot;Eu pego&quot; na hora, quando o plantão é do jeito que você escolheu. Grátis, para Windows, Linux e Mac.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AutoPlantão — chegue primeiro nos plantões que você quer">
 <meta property="og:description" content="Ele fica de olho nos grupos de plantão do seu WhatsApp e responde &quot;Eu pego&quot; na hora. Roda no seu computador, sem mensalidade.">
@@ -190,7 +190,7 @@ footer a{color:var(--text-soft)}
         <a class="btn" href="#baixar">Baixar grátis</a>
         <a class="btn sec" href="#como-funciona">Ver como funciona</a>
       </div>
-      <p class="fine">Para Linux e Mac · Roda no seu computador · Grátis e de código aberto</p>
+      <p class="fine">Para Windows, Linux e Mac · Roda no seu computador · Grátis e de código aberto</p>
     </div>
     <div>
       <div class="phone" role="img" aria-label="Simulação de um grupo de plantão: aparece um plantão de UTI, o AutoPlantão responde Eu pego em 0,6 segundo e um colega responde depois, tarde demais.">
@@ -309,7 +309,7 @@ footer a{color:var(--text-soft)}
     <details><summary>Minhas mensagens vão para algum lugar?</summary><p>Não. Tudo fica no seu computador. O app só usa a internet para conversar com o WhatsApp e para baixar a IA na primeira vez.</p></details>
     <details><summary>O WhatsApp permite isso?</summary><p>O AutoPlantão se conecta como um aparelho, igual ao WhatsApp Web. O WhatsApp não tem um programa oficial para respostas automáticas e pode restringir contas que mandam muitas mensagens automáticas. Por isso o app só responde nos grupos que você marcar e tem limite de respostas por hora. Use com bom senso.</p></details>
     <details><summary>Quanto custa?</summary><p>Nada. O AutoPlantão é grátis e de código aberto (licença GPL-3.0).</p></details>
-    <details><summary>Tem para Windows ou celular?</summary><p>Ainda não. Hoje funciona em Linux e em Mac com chip Apple.</p></details>
+    <details><summary>Funciona no Windows? E no celular?</summary><p>Funciona no Windows 10 e 11 (64 bits), no Linux e no Mac com chip Apple. No celular não: o AutoPlantão roda no computador.</p></details>
   </div>
 </section>
 </main>
@@ -405,6 +405,9 @@ footer a{color:var(--text-soft)}
   else if (/linux|x11|cros/i.test(ua + " " + full)) os = "linux";
 
   var CARDS = [
+    {id:"windows", os:"windows", title:"Windows", sub:"Windows 10 ou 11 (64 bits)", ext:".exe",
+     how:"Dê dois cliques no arquivo baixado e siga a instalação. Se aparecer uma tela azul do Windows dizendo que protegeu o computador, clique em Mais informações › Executar assim mesmo. O aviso aparece porque o app ainda não tem assinatura digital paga.",
+     main:/x64-setup\.exe$/i},
     {id:"mac", os:"mac", title:"Mac", sub:"Mac com chip Apple (M1 ou mais novo)", ext:".dmg",
      how:"Abra o arquivo baixado e arraste o AutoPlantão para Aplicativos. Na primeira vez, clique com o botão direito no app e escolha Abrir (o Mac pede essa confirmação para apps baixados da internet).",
      main:/\.dmg$/i},
@@ -422,17 +425,17 @@ footer a{color:var(--text-soft)}
   ];
 
   var order = CARDS.slice();
-  var recOs = (os === "mac" || os === "linux") ? os : null;
+  var recOs = (os === "mac" || os === "linux" || os === "windows") ? os : null;
   if (recOs) order.sort(function(a, b){ return (b.os === recOs) - (a.os === recOs); });
-  /* ordem estável: mac primeiro quando mac; no linux, mac fica por último */
-  if (recOs === "linux") order.sort(function(a, b){ return (a.os === "mac") - (b.os === "mac"); });
+  /* ordem estável: o sistema do usuário primeiro; no linux, mac e windows ficam por último */
+  if (recOs === "linux") order.sort(function(a, b){ return (a.os === "mac" || a.os === "windows") - (b.os === "mac" || b.os === "windows"); });
 
   var grid = document.getElementById("dlGrid");
   var built = {};
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
 
   order.forEach(function(c, idx){
-    var rec = recOs && c.os === recOs && (recOs === "mac" || c.id === "deb");
+    var rec = recOs && c.os === recOs && (recOs !== "linux" || c.id === "deb");
     var card = el("div", "card dl" + (rec ? " rec" : ""));
     if (rec) card.appendChild(el("span", "rec-tag", "Recomendado para este computador"));
     card.appendChild(el("h3", "", c.title));
@@ -453,8 +456,7 @@ footer a{color:var(--text-soft)}
   /* destaque Linux: se o usuário está no Linux, todos os cartões Linux ficam, o primeiro (deb) é o recomendado */
 
   var warn = document.getElementById("osWarn");
-  if (os === "windows"){ warn.textContent = "Ainda não tem versão para Windows. Por enquanto, o AutoPlantão funciona em Linux e Mac."; warn.hidden = false; }
-  else if (os === "celular"){ warn.textContent = "O AutoPlantão roda no computador. Abra este site no computador para baixar."; warn.hidden = false; }
+  if (os === "celular"){ warn.textContent = "O AutoPlantão roda no computador. Abra este site no computador para baixar."; warn.hidden = false; }
 
   function noRelease(){ document.getElementById("soon").hidden = false; }
   function mb(n){ return (n / 1048576).toLocaleString("pt-BR", {maximumFractionDigits:0}) + " MB"; }

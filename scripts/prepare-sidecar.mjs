@@ -25,9 +25,11 @@ const TARGETS = {
     "aarch64-unknown-linux-gnu": "linux-arm64",
     "aarch64-apple-darwin": "darwin-arm64",
     "x86_64-apple-darwin": "darwin-x64",
+    "x86_64-pc-windows-msvc": "win-x64",
 };
 const plat = TARGETS[triple];
 if (!plat) throw new Error(`Target sem suporte: ${triple}`);
+const isWin = plat.startsWith("win");
 
 async function download(url) {
     const res = await fetch(url);
@@ -40,10 +42,12 @@ async function prepareNode() {
     mkdirSync(binDir, { recursive: true });
     const base = "https://nodejs.org/dist/latest-v22.x";
     const sums = (await download(`${base}/SHASUMS256.txt`)).toString("utf8");
-    const line = sums.split("\n").find((l) => l.trim().endsWith(`-${plat}.tar.gz`));
+    // Windows: o node.exe vem solto na dist (win-x64/node.exe); nos outros, extrai bin/node do .tar.gz
+    const suffix = isWin ? `${plat}/node.exe` : `-${plat}.tar.gz`;
+    const line = sums.split("\n").find((l) => l.trim().endsWith(suffix));
     if (!line) throw new Error(`Node para ${plat} não encontrado no SHASUMS256.txt`);
     const [sha, file] = line.trim().split(/\s+/);
-    const tarball = join(cacheDir, file);
+    const tarball = join(cacheDir, isWin ? `node-${plat}.exe` : file);
 
     const ok = () => existsSync(tarball) && createHash("sha256").update(readFileSync(tarball)).digest("hex") === sha;
     if (!ok()) {
@@ -52,6 +56,13 @@ async function prepareNode() {
         if (!ok()) throw new Error(`SHA256 não confere para ${file}`);
     } else {
         console.log(`Usando cache: ${file}`);
+    }
+
+    if (isWin) {
+        const dest = join(binDir, `node-${triple}.exe`);
+        cpSync(tarball, dest);
+        console.log(`Node -> ${dest}`);
+        return;
     }
 
     const out = join(cacheDir, `extract-${plat}`);
@@ -70,13 +81,19 @@ function prepareServer() {
     mkdirSync(sidecarServer, { recursive: true });
     cpSync(join(root, "server", "src"), join(sidecarServer, "src"), { recursive: true });
     for (const f of ["package.json", "package-lock.json"]) cpSync(join(root, "server", f), join(sidecarServer, f));
-    execFileSync("npm", ["ci", "--omit=dev"], {
+    // --ignore-scripts: os scripts de instalação dessa árvore não fazem nada útil aqui (node-llama-cpp sai com
+    // NODE_LLAMA_CPP_SKIP_DOWNLOAD, protobufjs só avisa, libzapitu-rf só confere o Node). E o npm roda
+    // `node-gyp rebuild` no better-sqlite3 mesmo com prebuild (a lockfile perde o `gypfile: false`): no Windows
+    // isso exige um Visual Studio que o node-gyp reconheça, e em todo sistema deixa um build/ com caminhos locais.
+    execFileSync("npm", ["ci", "--omit=dev", "--ignore-scripts"], {
         cwd: sidecarServer,
         stdio: "inherit",
+        // no Windows o npm é npm.cmd, e o Node recusa .cmd sem shell (CVE-2024-27980)
+        shell: process.platform === "win32",
         env: { ...process.env, NODE_LLAMA_CPP_SKIP_DOWNLOAD: "true" },
     });
     pruneMusl(join(sidecarServer, "node_modules"));
-    if (plat.startsWith("linux")) pruneCuda(join(sidecarServer, "node_modules", "@node-llama-cpp"));
+    if (!plat.startsWith("darwin")) pruneCuda(join(sidecarServer, "node_modules", "@node-llama-cpp"));
     console.log(`Servidor -> ${sidecarServer}`);
 }
 
@@ -91,9 +108,9 @@ function pruneMusl(dir) {
 }
 
 /**
- * Tira os binários CUDA do node-llama-cpp (só existem em x64): dependem de libcudart/libcublas,
- * que não vêm no sistema, e o linuxdeploy do AppImage aborta sem elas. Os modelos são pequenos;
- * em GPU o node-llama-cpp usa o Vulkan, senão a CPU.
+ * Tira os binários CUDA do node-llama-cpp (só existem em x64). No Linux dependem de libcudart/libcublas,
+ * que não vêm no sistema, e o linuxdeploy do AppImage aborta sem elas; no Windows pesam centenas de MB
+ * no instalador. Os modelos são pequenos; em GPU o node-llama-cpp usa o Vulkan, senão a CPU.
  */
 function pruneCuda(dir) {
     if (!existsSync(dir)) return;

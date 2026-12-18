@@ -22,7 +22,8 @@
       "rpm",
       "appimage",
       "dmg",
-      "app"
+      "app",
+      "nsis"
     ],
     "icon": [
       "icons/32x32.png",
@@ -58,6 +59,15 @@
           "libappindicator-gtk3"
         ],
         "desktopTemplate": "../packaging/linux/autoplantao.desktop"
+      }
+    },
+    "windows": {
+      "bundleVCRuntime": true,
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "PortugueseBR"
+        ]
       }
     },
     "license": "GPL-3.0-or-later",
