@@ -334,7 +334,7 @@ npm run build:linux   # Docker: gera .deb, .rpm e AppImage em dist-linux/bundle/
 
 Workflows em `.github/workflows/`:
 
-- `build.yml` (manual ou tag `v*`): `test` (testes do servidor e `npm run build` do front) → `bundle` (Linux x86_64 e aarch64 com deb/rpm/AppImage, macOS aarch64 com dmg) → `arch` (gera o pacote com `makepkg` num contêiner Arch e abre o app com Xvfb) e `smoke-ubuntu` (instala o `.deb` em Ubuntu 22.04 e 24.04 e espera o servidor responder 401 em `/api/status`) → `release` (só em tag `v*`, cria o release como rascunho com os artefatos). O job `bench-mac` roda só em execução manual e roda `npm run bench` com `qwen3.5-0.8b` no macOS.
+- `build.yml` (manual ou tag `v*`): `test` (testes do servidor e `npm run build` do front) → `bundle` (Linux x86_64 e aarch64 com deb/rpm/AppImage, macOS aarch64 com dmg) → `release` (só em tag `v*`, cria o release como rascunho com os artefatos). O job `bench-mac` roda só em execução manual e roda `npm run bench` com `qwen3.5-0.8b` no macOS.
 - `pages.yml`: publica `site/` no GitHub Pages quando algo em `site/` muda em `main`.
 
 Instaladores (baixe em [Releases](https://github.com/saviogodinho2002/autoplantao/releases)):
