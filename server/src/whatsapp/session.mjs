@@ -12,6 +12,7 @@
 import fs from "node:fs";
 // A lib é CommonJS: tudo vem do objeto padrão.
 import wa from "libzapitu-rf";
+import { phoneVariants } from "../pipeline/contact.mjs";
 import { useAtomicAuthState } from "./authState.mjs";
 import { afterClose, afterQr, createRetryCounter, createSentMessages, ignoreJid, WA_VERSION_URL, waVersion } from "./sessionRules.mjs";
 
@@ -147,6 +148,13 @@ export function sessionFactory({ authDir, logger, log = console }) {
                 const message = await sock.sendMessage(jid, { text }, quoted ? { quoted } : undefined);
                 sent.add(message);
                 return message?.key?.id ?? null;
+            },
+            /** JID do número no WhatsApp (tenta com e sem o nono dígito), ou null se não tem conta. Até 3 s. */
+            async resolvePhone(phone) {
+                if (!sock) throw new Error("WhatsApp não conectado.");
+                const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("WhatsApp demorou para achar o número")), 3000).unref?.());
+                const found = await Promise.race([sock.onWhatsApp(...phoneVariants(phone)), timeout]);
+                return found?.find((r) => r.exists)?.jid ?? null;
             },
             /** Todos os grupos de que a conta participa: [{jid, name}]. */
             async listGroups() {

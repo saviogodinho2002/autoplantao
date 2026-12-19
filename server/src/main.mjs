@@ -18,6 +18,7 @@ const pipeline = createPipeline({
     engine,
     decodeRaw,
     send: (jid, text, quoted) => manager.sendText(jid, text, quoted),
+    resolvePhone: async (phone) => manager.resolvePhone(phone),
     log: logger,
 });
 manager = createManager({ db, authDir: config.waAuthDir, logger: logger.child({ mod: "wa" }), log: logger, onMessage: (m) => pipeline.handle(m) });

@@ -128,5 +128,10 @@ export function createManager({ db, authDir, logger, log = console, onMessage, o
             if (!session) throw new Error("WhatsApp não conectado.");
             return session.sendText(jid, text, quoted);
         },
+
+        resolvePhone(phone) {
+            if (!session) throw new Error("WhatsApp não conectado.");
+            return session.resolvePhone(phone);
+        },
     };
 }

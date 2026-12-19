@@ -4,7 +4,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { findModel } from "./ai/models.mjs";
 
-export const DEFAULT_SETTINGS = { active: false, mode: "auto", reply: "Eu pego", delayMs: 0, model: "qwen3.5-0.8b", speed: "rapido", turbo: false, maxPerHour: 6, onboarded: false };
+export const DEFAULT_SETTINGS = { active: false, mode: "auto", reply: "Eu pego", delayMs: 0, model: "qwen3.5-0.8b", speed: "rapido", turbo: false, maxPerHour: 6, privado: true, onboarded: false };
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);

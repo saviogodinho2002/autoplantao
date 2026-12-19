@@ -9,6 +9,7 @@ export type Settings = {
   speed: Speed;
   turbo: boolean;
   maxPerHour: number;
+  privado: boolean;
   onboarded: boolean;
 };
 

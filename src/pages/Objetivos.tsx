@@ -123,6 +123,13 @@ export default function Objetivos() {
             <input type="number" min={0} step={1} value={maxHour} onChange={(e) => setMaxHour(e.target.value)} />
           </label>
           <div className="field">
+            <span>Responder no privado quando a oferta pedir</span>
+            <div className="row">
+              <Toggle checked={settings?.privado ?? true} onChange={(v) => updateSettings({ privado: v })} label="Responder no privado quando a oferta pedir" />
+            </div>
+            <small className="soft">Se a mensagem disser "chama no pv" ou trouxer um número para contato, o app manda "{reply || "Eu pego"} o plantão de …, divulgado no grupo …" direto para a pessoa.</small>
+          </div>
+          <div className="field">
             <span>Velocidade de resposta</span>
             <p className="soft small">
               {SPEED_LABEL[settings?.speed ?? "rapido"]} — <a className="link-btn" href="#ia">mudar na aba IA</a>

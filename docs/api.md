@@ -14,6 +14,7 @@ type Settings = {
   speed: "relampago" | "rapido" | "cuidadoso"; // relampago = responde só com as regras e a IA confere depois (razão "conferência da IA: ..."); rapido = responde pelas regras se já têm data+início+valor e a IA refina depois; cuidadoso = IA antes de gravar e responder. Padrão "rapido". (Substitui o antigo fastPath: fastPath=false gravado vira "cuidadoso"; PUT com fastPath é ignorado.)
   turbo: boolean;           // usa todos os núcleos, trava o modelo na memória e lote maior; recarrega o modelo ao mudar. Padrão false.
   onboarded: boolean;       // assistente de início já foi feito. Padrão false; sem a chave gravada vira true se já existe objetivo ou grupo monitorado (quem já usa o app não vê o assistente).
+  privado: boolean;         // responde no privado quando a oferta pedir ("chama no pv" ou número para contato). Padrão true.
   maxPerHour: number;       // inteiro >= 0: máximo de respostas automáticas na última hora (0 = sem limite). Padrão 6.
 };
 

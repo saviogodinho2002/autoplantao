@@ -1,6 +1,7 @@
 // Fluxo de cada mensagem: prefiltro -> extração (IA ou regras) -> objetivos -> grava -> responde.
 import { createHash } from "node:crypto";
 import { events } from "../events.mjs";
+import { bareJid, detectContact, formatPhone } from "./contact.mjs";
 import { ymd } from "./dates.mjs";
 import { matchAll, matchObjective, overlaps } from "./match.mjs";
 import { mergeExtractions, rulesComplete } from "./merge.mjs";
@@ -40,6 +41,24 @@ export function renderReply(template, x = {}) {
         .trim();
 }
 
+/**
+ * Resposta no privado: o texto da resposta + o plantão e o grupo onde saiu.
+ * Ex.: "Eu pego o plantão de 22/12, 19:00–07:00, Hospital X (PS), divulgado no grupo Plantões BH."
+ */
+export function renderPrivateReply(template, x = {}, groupName = "") {
+    const base = renderReply(template, x).replace(/[\s.!?,;:]+$/, "");
+    const place = [x.local, x.setor && x.local ? `(${x.setor})` : x.setor].filter(Boolean).join(" ");
+    const parts = [
+        x.data && `de ${ddmm(x.data)}`,
+        x.inicio && x.fim ? range(x) : x.inicio && `às ${x.inicio}`,
+        place,
+        groupName && `divulgado no grupo ${groupName}`,
+    ].filter(Boolean);
+    const [first, ...rest] = parts;
+    const head = first?.startsWith("de ") ? `${base} o plantão ${first}` : [`${base} o plantão`, first].filter(Boolean).join(", ");
+    return `${[head, ...rest].join(", ")}.`;
+}
+
 /** Dia anterior/seguinte de um YYYY-MM-DD. */
 const shiftDay = (date, n) => {
     const [y, m, d] = date.split("-").map(Number);
@@ -48,9 +67,11 @@ const shiftDay = (date, n) => {
 
 /**
  * @param {{db: object, engine: object, send: (jid: string, text: string, quoted?: object) => Promise<unknown>,
- *   decodeRaw: (s: string) => object, log?: object, now?: () => Date, wait?: (ms: number) => Promise<void>}} deps
+ *   decodeRaw: (s: string) => object, resolvePhone?: (phone: string) => Promise<string|null>,
+ *   log?: object, now?: () => Date, wait?: (ms: number) => Promise<void>}} deps
+ * `resolvePhone` = JID do WhatsApp de um número (55+DDD+número) ou null se não tem conta.
  */
-export function createPipeline({ db, engine, send, decodeRaw, log = console, now = () => new Date(), wait = sleep }) {
+export function createPipeline({ db, engine, send, decodeRaw, resolvePhone = async () => null, log = console, now = () => new Date(), wait = sleep }) {
     let queue = Promise.resolve();
     // Respostas automáticas agendadas (ainda no atraso): mesmo texto não responde duas vezes.
     const scheduled = new Set();
@@ -90,11 +111,15 @@ export function createPipeline({ db, engine, send, decodeRaw, log = console, now
         return { items, multi: blocks.length > 1 };
     }
 
-    /** Junta os blocos numa decisão só: o primeiro que bate vence; razões prefixadas "item N: " se há 2+. */
-    function decide(items) {
+    /**
+     * Junta os blocos numa decisão só: o primeiro que bate vence; razões prefixadas "item N: " se há 2+.
+     * `busy(extração)` = já tem plantão nesse dia/horário: prefere um bloco que bate e está livre.
+     */
+    function decide(items, busy = () => false) {
         const props = items.filter((it) => it.ev);
         if (!props.length) return null;
-        const win = props.find((it) => it.ev.winner) ?? null;
+        const wins = props.filter((it) => it.ev.winner);
+        const win = wins.find((it) => !busy(it.extraction)) ?? wins[0] ?? null;
         const main = win ?? props[0];
         const reasons =
             props.length > 1
@@ -108,16 +133,45 @@ export function createPipeline({ db, engine, send, decodeRaw, log = console, now
         return p;
     }
 
+    /**
+     * Pra onde vai a resposta. Padrão: no grupo, citando a oferta. Se a oferta pede contato
+     * ("chama no pv" ou um número) e `privado` está ligado: direto pra pessoa, com o plantão e o grupo.
+     * Síncrono no caso comum (o envio sai antes de qualquer outra coisa); só achar um número espera a rede.
+     */
+    function replyTarget(p, raw, simulate) {
+        const settings = db.settings.get();
+        const quoted = raw ? decodeRaw(raw) : undefined;
+        const group = { jid: p.groupJid, text: renderReply(settings.reply, p.extraction), quoted, note: null };
+        const contact = settings.privado ? detectContact(p.text) : null;
+        if (!contact) return group;
+        const text = renderPrivateReply(settings.reply, p.extraction, p.groupName);
+        if (contact.kind === "numero") {
+            const phone = formatPhone(contact.phone);
+            if (simulate) return { jid: null, text, note: `responderia no privado: ${phone}` };
+            return resolvePhone(contact.phone)
+                .catch((e) => (log.warn?.(`whatsapp: número ${phone}: ${e.message}`), null))
+                .then((jid) => (jid ? { jid, text, note: `respondido no privado: ${phone}` } : { ...group, note: `número ${phone} sem WhatsApp, respondi no grupo` }));
+        }
+        const key = quoted?.key;
+        const sender = key && (key.participant_pn || key.participant);
+        if (simulate) return { jid: null, text, note: `responderia no privado: ${p.sender}` };
+        if (!sender) return { ...group, note: "pediram pv, mas não achei quem mandou; respondi no grupo" };
+        return { jid: bareJid(sender), text, note: `respondido no privado: ${p.sender}` };
+    }
+
     async function sendReply(id, { simulate = false } = {}) {
         const p = db.proposals.get(id);
         const raw = db.proposals.waRaw(id);
         try {
-            if (!simulate) await send(p.groupJid, renderReply(db.settings.get().reply, p.extraction), raw ? decodeRaw(raw) : undefined);
+            let target = replyTarget(p, raw, simulate);
+            if (target instanceof Promise) target = await target;
+            if (!simulate) await send(target.jid, target.text, target.quoted);
+            const notes = [target.note, simulate && "simulação: nada foi enviado"].filter(Boolean);
             return emitProposal(
                 db.proposals.setStatus(id, {
                     status: "respondida",
                     repliedAt: now().toISOString(),
-                    reasons: simulate ? [...p.reasons, "simulação: nada foi enviado"] : undefined,
+                    reasons: notes.length ? [...p.reasons, ...notes] : undefined,
                 }),
             );
         } catch (e) {
@@ -132,11 +186,19 @@ export function createPipeline({ db, engine, send, decodeRaw, log = console, now
         await sendReply(id, { simulate }).catch((e) => log.warn?.(`whatsapp: ${e.message}`));
     }
 
-    /** Plantão já respondido que se sobrepõe a este (ou a uma resposta em andamento), ou null. */
+    /**
+     * Motivo pra não responder por agenda, ou null: já tem plantão respondido (ou resposta em andamento)
+     * no mesmo dia, ou um que se sobrepõe no horário (vale virar a noite pro dia seguinte).
+     */
     function findConflict(x) {
-        if (!x.data || !x.inicio || !x.fim) return null;
+        if (!x?.data) return null;
         const replied = db.proposals.repliedBetween(shiftDay(x.data, -1), shiftDay(x.data, 1)).map((p) => p.extraction);
-        return [...replied, ...inflight.values()].find((other) => overlaps(x, other)) ?? null;
+        const others = [...replied, ...inflight.values()];
+        const sameDay = others.find((other) => other.data === x.data);
+        if (sameDay) return `já tem plantão em ${ddmm(x.data)}${sameDay.inicio && sameDay.fim ? ` (${range(sameDay)})` : ""}`;
+        if (!x.inicio || !x.fim) return null;
+        const clash = others.find((other) => overlaps(x, other));
+        return clash ? `conflita com plantão de ${ddmm(clash.data)} ${range(clash)}` : null;
     }
 
     /** Respostas enviadas na última hora (mais as agendadas). */
@@ -160,7 +222,7 @@ export function createPipeline({ db, engine, send, decodeRaw, log = console, now
         // relampago: só regras antes de responder; rapido: regras se bastam; cuidadoso: sempre IA antes.
         const fast = settings.speed === "rapido" && splitOffers(text).length === 1 ? fastDecision(text, at, objectives, groupJid) : null;
         const items = fast ? fast.items : (await evaluateBlocks(text, { groupJid, at, useAi: settings.speed !== "relampago", objectives })).items;
-        const decision = decide(items);
+        const decision = decide(items, (x) => Boolean(findConflict(x)));
         if (!decision) return null;
         const { extraction, source, winner, reasons } = decision;
         const hash = sha1(norm(text));
@@ -169,10 +231,10 @@ export function createPipeline({ db, engine, send, decodeRaw, log = console, now
         const duplicate = auto && (scheduled.has(hash) || db.proposals.repliedSince(hash, new Date(at.getTime() - DEDUPE_MS).toISOString()));
         if (duplicate) reasons.push("já respondida em outro grupo");
         if (auto && !duplicate) {
-            const other = findConflict(extraction);
-            if (other) {
+            const conflict = findConflict(extraction);
+            if (conflict) {
                 auto = false;
-                reasons.push(`conflita com plantão de ${ddmm(other.data)} ${range(other)}`);
+                reasons.push(conflict);
             } else if (settings.maxPerHour > 0 && repliedLastHour() >= settings.maxPerHour) {
                 auto = false;
                 reasons.push(`limite de ${settings.maxPerHour} respostas por hora atingido`);

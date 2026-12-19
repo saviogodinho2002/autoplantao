@@ -84,6 +84,10 @@ function parseSettings(body) {
         if (typeof body.turbo !== "boolean") throw fail(400, "O modo turbo precisa ser ligado ou desligado.");
         out.turbo = body.turbo;
     }
+    if ("privado" in body) {
+        if (typeof body.privado !== "boolean") throw fail(400, "Responder no privado precisa ser ligado ou desligado.");
+        out.privado = body.privado;
+    }
     if ("maxPerHour" in body) {
         if (!Number.isInteger(body.maxPerHour) || body.maxPerHour < 0) throw fail(400, "O limite por hora precisa ser um número inteiro maior ou igual a zero.");
         out.maxPerHour = body.maxPerHour;

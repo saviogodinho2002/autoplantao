@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
-use tauri_plugin_autostart::MacosLauncher;
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
@@ -96,7 +96,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--hidden"])))
         .setup(|app| {
             let handle = app.handle().clone();
             let port = pick_port();
@@ -104,6 +104,14 @@ pub fn run() {
 
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
+            // aberto pelo início automático: fica só no ícone da bandeja
+            let hidden = std::env::args().any(|a| a == "--hidden");
+            // na primeira execução liga o "Iniciar com o computador"; depois vale o que o usuário escolher
+            let autostart_flag = data_dir.join("autostart-default");
+            if !autostart_flag.exists() {
+                let _ = app.autolaunch().enable();
+                let _ = std::fs::write(&autostart_flag, b"1");
+            }
             let resource_dir = app.path().resource_dir()?;
             let main_mjs = resource_dir.join("server").join("src").join("main.mjs");
 
@@ -157,6 +165,7 @@ pub fn run() {
                 .inner_size(1200.0, 800.0)
                 .min_inner_size(900.0, 600.0)
                 .initialization_script(script)
+                .visible(!hidden)
                 .build()?;
 
             let w = window.clone();

@@ -9,7 +9,7 @@ import { messageText } from "../src/whatsapp/messageText.mjs";
 
 test("settings com padrões e atualização parcial", () => {
     const db = openDb(":memory:");
-    assert.deepEqual(db.settings.get(), { active: false, mode: "auto", reply: "Eu pego", delayMs: 0, model: "qwen3.5-0.8b", speed: "rapido", turbo: false, maxPerHour: 6, onboarded: false });
+    assert.deepEqual(db.settings.get(), { active: false, mode: "auto", reply: "Eu pego", delayMs: 0, model: "qwen3.5-0.8b", speed: "rapido", turbo: false, maxPerHour: 6, privado: true, onboarded: false });
     assert.equal(db.settings.update({ active: true, delayMs: 500 }).active, true);
     assert.equal(db.settings.get().delayMs, 500);
 });
